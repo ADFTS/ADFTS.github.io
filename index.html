@@ -1,373 +1,182 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BTC Preis Live</title>
-    <style>
-        body {
-            font-family: 'Arial', sans-serif;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #212121;
-            color: white;
-            overflow: hidden;
-        }
-        .header {
-            font-size: min(4vw, 40px);
-            margin-bottom: 1vh;
-            text-transform: uppercase;
-            letter-spacing: 3px;
-            color: #f0f0f0;
-            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
-        }
-        .price-container {
-            display: flex;
-            flex-direction: column;
-            width: 100vw;
-            height: 40vh;
-            justify-content: center;
-        }
-        .price-row {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100%;
-            height: 40%;
-        }
-        .price {
-            font-size: min(15vw, 150px);
-            text-shadow: 0 0 10px rgba(175, 175, 175, 0.15);
-            font-weight: bold;
-            line-height: 0.9;
-            text-align: center;
-            margin: 1vh 0;
-            transition: color 1s ease;
-        }
-        .price.up { color: #81c784; }
-        .price.down { color: #ff8a80; }
-        
-        .bottom-container {
-            position: fixed;
-            bottom: 20px;
-            width: 100%;
-            display: flex;
-            justify-content: center;
-            gap: 20px;
-            padding: 0 20px;
-            box-sizing: border-box;
-        }
-        .data-box {
-            background-color: rgba(0, 0, 0, 0.7);
-            padding: min(1.5vw, 15px);
-            border-radius: 10px;
-            font-size: min(1.5vw, 30px);
-            backdrop-filter: blur(5px);
-            min-width: min(25vw, 200px);
-            text-align: center;
-            transition: all 0.3s ease;
-            height: 80px;
-        }
-        .small-data-box {
-            background-color: rgba(0, 0, 0, 0.7);
-            padding: min(1.2vw, 12px);
-            border-radius: 10px;
-            font-size: min(1.2vw, 40px);
-            backdrop-filter: blur(5px);
-            text-align: center;
-            min-width: min(20vw, 200px);
-            height: 70px;
-        }
-        .data-label {
-            font-size: min(1vw, 12px);
-            margin-bottom: 5px;
-            color: #aaa;
-        }
-        .countdown {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            color: #999;
-            font-size: min(1.2vw, 30px);
-            background-color: rgba(0, 0, 0, 0.5);
-            padding: min(1vw, 10px) min(1.5vw, 15px);
-            border-radius: 20px;
-        }
-        .error {
-            color: #ff8a80;
-            font-size: min(0.8vw, 10px);
-            margin-top: 5px;
-        }
-        .update-info {
-            color: #aaa;
-            font-size: min(0.8vw, 10px);
-            margin-top: 5px;
-        }
-        .data-row {
-            display: flex;
-            gap: 20px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>BTC Preis Live</title>
+<style>
+:root{--fg:#d2ba9b;--dim:#867563;--line:#231d16;--up:#82bf8b;--down:#d87871;--dimmer:.3}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#000;color:var(--fg);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:80px 12px 150px;overflow:hidden}
+#dim{position:fixed;inset:0;background:#000;opacity:var(--dimmer);pointer-events:none;z-index:9}
+
+.clock{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left));cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;line-height:1.1}
+.time{font-size:clamp(26px,3.2vw,44px);font-weight:200;letter-spacing:.04em}
+.sec{font-size:.5em;color:var(--dim);margin-left:.35em}
+.date{font-size:clamp(11px,1vw,14px);color:var(--dim);margin-top:4px}
+
+.next{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(20px,env(safe-area-inset-right));font-size:clamp(11px,1vw,14px);color:var(--dim)}
+
+h1{margin:0;font-size:clamp(14px,2.4vw,28px);font-weight:300;letter-spacing:.3em;color:var(--dim)}
+.price{font-size:clamp(44px,12vw,150px);font-weight:600;line-height:1;text-align:center;transition:color 2s ease}
+.price.up{color:var(--up)}
+.price.down{color:var(--down)}
+
+.stats{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:0 16px}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 18px;min-width:150px;text-align:center;font-size:clamp(13px,1.4vw,20px)}
+.label{font-size:clamp(10px,.9vw,12px);color:var(--dim);margin-bottom:4px}
+.err{font-size:11px;color:var(--down);min-height:1em}
+.err:empty{min-height:0}
+.hint{font-size:11px;color:var(--dim);margin-top:2px}
+@media (max-width:600px){body{padding-top:90px}}
+</style>
 </head>
 <body>
-    <div class="header">Bitcoin Price</div>
-    <div class="price-container">
-        <div class="price-row">
-            <div id="usd-price" class="price">$--.--</div>
-        </div>
-        <div class="price-row">
-            <div id="eur-price" class="price">€--.--</div>
-        </div>
-    </div>
+<div id="dim"></div>
 
-    <div class="countdown">
-        Next Update in: <span id="countdown">10</span>s
-    </div>
+<div class="clock" id="clock" title="Klicken: Helligkeit ändern" role="button" tabindex="0">
+  <div class="time"><span id="hm">--:--</span><span class="sec" id="s">--</span></div>
+  <div class="date" id="date"></div>
+</div>
+<div class="next">Update in <span id="cd">10</span> s</div>
 
-    <div class="bottom-container">
-        <div class="data-box">
-            <div class="data-label">Circulating Supply</div>
-            <span id="circulating-supply">Lade...</span> BTC
-            <div id="supply-error" class="error"></div>
-            <div class="update-info">Next Update: <span id="supply-update">00:10:00</span></div>
-        </div>
-        
-        <div class="data-row">
-            <div class="small-data-box">
-                <div class="data-label">USDC/EUR Rate</div>
-                <span id="usdc-eur-rate">0.00</span>
-                <div id="rate-error" class="error"></div>
-            </div>
-            <div class="data-box">
-                <div class="data-label">Market Cap</div>
-                <span id="market-cap">Lade...</span>
-                <div id="marketcap-error" class="error"></div>
-                <div class="update-info">Next Update: <span id="marketcap-update">00:10:00</span></div>
-            </div>
-        </div>
-    </div>
+<h1>Bitcoin</h1>
+<div id="usd" class="price">$--,--</div>
+<div id="eur" class="price">€--,--</div>
 
-    <script>
-        let previousPrices = {
-            usd: null,
-            eur: null
-        };
-        let lastDirection = {
-            usd: null,
-            eur: null
-        };
-        let countdownInterval;
-        const priceUpdateInterval = 10; // Sekunden
-        const dataUpdateInterval = 600; // 10 Minuten
-        const rateUpdateInterval = 60; // 1 Minute
+<div class="stats">
+  <div class="box"><div class="label">Umlaufmenge</div><span id="supply">Lade…</span> BTC<div class="err" id="e-supply"></div><div class="hint">Update in <span id="cd-data">10:00</span></div></div>
+  <div class="box"><div class="label">USDC/EUR</div><span id="rate">–</span><div class="err" id="e-rate"></div></div>
+  <div class="box"><div class="label">Marktkapitalisierung</div><span id="cap">Lade…</span><div class="err" id="e-cap"></div></div>
+</div>
 
-        function formatPrice(price, symbol) {
-            if (isNaN(price)) return symbol + '--.--';
-            const formatted = price.toLocaleString('de-DE', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
-            });
-            return symbol + formatted;
-        }
+<script>
+const $ = id => document.getElementById(id);
+const PRICE_S = 10, DATA_S = 600, RATE_S = 60;
+const LEVELS = [.3, .55, .75]; // Abdunklung: stark / mittel / leicht
+const de = (n, min = 0, max = min) => n.toLocaleString('de-DE', {minimumFractionDigits: min, maximumFractionDigits: max});
 
-        function formatNumber(number) {
-            if (isNaN(number)) return '--.--';
-            return number.toLocaleString('de-DE', {
-                maximumFractionDigits: 0
-            });
-        }
+const prev = {usd: null, eur: null}, dir = {usd: null, eur: null};
+let supply = 19500000, btcUsd = null, level = 2;
+const left = {price: PRICE_S, data: DATA_S, rate: RATE_S};
+const busy = {};
 
-        function formatMarketCap(value) {
-            if (isNaN(value)) return '$--.--';
-            
-            if (value >= 1e12) { // Trillionen
-                const trillionValue = (value / 1e12).toLocaleString('de-DE', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 3
-                });
-                return `$${trillionValue} T`;
-            } else if (value >= 1e9) { // Milliarden
-                const billionValue = (value / 1e9).toLocaleString('de-DE', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 3
-                });
-                return `$${billionValue} Bil`;
-            } else {
-                return `$${value.toLocaleString('de-DE', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                })}`;
-            }
-        }
+async function getJSON(url) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
+  try {
+    const r = await fetch(url, {signal: c.signal});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+const krakenLast = (res, suffix) =>
+  parseFloat(Object.entries(res).find(([k]) => k.endsWith(suffix))?.[1]?.c?.[0]);
+const krakenGet = async pair => {
+  const d = await getJSON('https://api.kraken.com/0/public/Ticker?pair=' + pair);
+  if (d.error?.length) throw new Error(d.error.join(', '));
+  return d.result;
+};
+const guard = (name, fn) => async () => {
+  if (busy[name]) return;
+  busy[name] = true;
+  try { await fn(); } finally { busy[name] = false; }
+};
 
-        function formatTime(seconds) {
-            const mins = Math.floor(seconds / 60);
-            const secs = seconds % 60;
-            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        }
+function showPrice(key, value, symbol) {
+  const el = $(key);
+  el.textContent = symbol + de(value, 2);
+  const p = prev[key];
+  if (p !== null && value !== p) dir[key] = value > p ? 'up' : 'down';
+  el.classList.remove('up', 'down');
+  if (dir[key]) el.classList.add(dir[key]);
+  prev[key] = value;
+}
 
-        function startCountdown() {
-            let seconds = priceUpdateInterval;
-            document.getElementById('countdown').textContent = seconds;
-            
-            clearInterval(countdownInterval);
-            countdownInterval = setInterval(() => {
-                seconds--;
-                document.getElementById('countdown').textContent = seconds;
-                
-                if (seconds <= 0) {
-                    seconds = priceUpdateInterval;
-                }
-            }, 1000);
-        }
+function formatCap(v) {
+  if (v >= 1e12) return '$' + de(v / 1e12, 2, 3) + ' Bio.';
+  if (v >= 1e9) return '$' + de(v / 1e9, 2, 3) + ' Mrd.';
+  return '$' + de(v, 2);
+}
+function updateCap() {
+  if (!btcUsd) return;
+  $('cap').textContent = formatCap(btcUsd * supply);
+  $('e-cap').textContent = '';
+}
 
-        function startDataUpdateCountdown() {
-            let seconds = dataUpdateInterval;
-            updateDataCountdownDisplay(seconds);
-            
-            const dataCountdownInterval = setInterval(() => {
-                seconds--;
-                updateDataCountdownDisplay(seconds);
-                
-                if (seconds <= 0) {
-                    seconds = dataUpdateInterval;
-                    updateMarketData();
-                }
-            }, 1000);
-        }
+const fetchPrice = guard('price', async () => {
+  try {
+    const r = await krakenGet('XBTUSD,XBTEUR');
+    const usd = krakenLast(r, 'USD'), eur = krakenLast(r, 'EUR');
+    if (!usd || !eur) throw new Error('Fehlende Preisdaten');
+    btcUsd = usd;
+    showPrice('usd', usd, '$');
+    showPrice('eur', eur, '€');
+    updateCap();
+  } catch (e) {
+    console.error('Preis:', e);
+    $('e-cap').textContent = 'Kurs nicht erreichbar';
+  }
+});
 
-        function updateDataCountdownDisplay(seconds) {
-            document.getElementById('supply-update').textContent = formatTime(seconds);
-            document.getElementById('marketcap-update').textContent = formatTime(seconds);
-        }
+const fetchRate = guard('rate', async () => {
+  try {
+    const rate = krakenLast(await krakenGet('USDCEUR'), 'EUR');
+    if (!rate) throw new Error('Ungültiges Datenformat');
+    $('rate').textContent = de(rate, 2, 4);
+    $('e-rate').textContent = '';
+  } catch (e) {
+    console.error('USDC/EUR:', e);
+    $('e-rate').textContent = 'Nicht verfügbar';
+  }
+});
 
-        async function fetchCirculatingSupply() {
-            try {
-                const response = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin?localization=false&tickers=false');
-                const data = await response.json();
-                
-                if (data?.market_data?.circulating_supply) {
-                    const supply = data.market_data.circulating_supply;
-                    document.getElementById('circulating-supply').textContent = 
-                        formatNumber(supply);
-                    document.getElementById('supply-error').textContent = '';
-                    return supply;
-                } else {
-                    throw new Error('Ungültiges Datenformat');
-                }
-            } catch (error) {
-                console.error('Supply Fehler:', error);
-                document.getElementById('supply-error').textContent = 'Live-Daten nicht verfügbar';
-                return 19500000;
-            }
-        }
+const fetchSupply = guard('data', async () => {
+  try {
+    const d = await getJSON('https://api.coingecko.com/api/v3/coins/bitcoin?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false');
+    const s = d?.market_data?.circulating_supply;
+    if (!s) throw new Error('Ungültiges Datenformat');
+    supply = s;
+    $('e-supply').textContent = '';
+  } catch (e) {
+    console.error('Supply:', e);
+    $('e-supply').textContent = 'Näherungswert';
+  }
+  $('supply').textContent = de(supply);
+  updateCap();
+});
 
-        async function fetchUSDCtoEUR() {
-            try {
-                const response = await fetch('https://api.kraken.com/0/public/Ticker?pair=USDCEUR');
-                const data = await response.json();
-                
-                if (data.error.length === 0 && data.result?.USDCEUR?.c?.[0]) {
-                    const rate = parseFloat(data.result.USDCEUR.c[0]);
-                    document.getElementById('usdc-eur-rate').textContent = 
-                        rate.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-                    document.getElementById('rate-error').textContent = '';
-                } else {
-                    throw new Error('Ungültiges Datenformat');
-                }
-            } catch (error) {
-                console.error('USDC/EUR Fehler:', error);
-                document.getElementById('rate-error').textContent = 'Live-Daten nicht verfügbar';
-            }
-        }
+// Uhr + Countdowns: eine einzige Schleife
+const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+function tick() {
+  const n = new Date();
+  $('hm').textContent = n.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+  $('s').textContent = String(n.getSeconds()).padStart(2, '0');
+  $('date').textContent = n.toLocaleDateString('de-DE', {weekday: 'short', day: 'numeric', month: 'short'});
 
-        async function fetchBTCPrice() {
-            try {
-                const response = await fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD,XBTEUR');
-                const data = await response.json();
-                
-                if (data.error.length > 0) {
-                    throw new Error(data.error.join(', '));
-                }
-                
-                const usdPrice = parseFloat(data.result.XXBTZUSD?.c?.[0]);
-                const eurPrice = parseFloat(data.result.XXBTZEUR?.c?.[0]);
-                
-                if (!usdPrice || !eurPrice) {
-                    throw new Error('Fehlende Preisdaten');
-                }
-                
-                updatePrice('usd-price', usdPrice, previousPrices.usd, '$');
-                updatePrice('eur-price', eurPrice, previousPrices.eur, '€');
-                
-                startCountdown();
-                
-                previousPrices.usd = usdPrice;
-                previousPrices.eur = eurPrice;
-                
-            } catch (error) {
-                console.error('Preis-Fehler:', error);
-                document.getElementById('usd-price').textContent = '$--.--';
-                document.getElementById('eur-price').textContent = '€--.--';
-            }
-        }
+  if (--left.price <= 0) { left.price = PRICE_S; fetchPrice(); }
+  if (--left.rate <= 0) { left.rate = RATE_S; fetchRate(); }
+  if (--left.data <= 0) { left.data = DATA_S; fetchSupply(); }
+  $('cd').textContent = left.price;
+  $('cd-data').textContent = mmss(left.data);
+}
 
-        async function updateMarketData() {
-            try {
-                const supply = await fetchCirculatingSupply();
-                const usdPrice = previousPrices.usd;
-                
-                if (usdPrice && supply) {
-                    const marketCapUSD = usdPrice * supply;
-                    document.getElementById('market-cap').textContent = 
-                        formatMarketCap(marketCapUSD);
-                    document.getElementById('marketcap-error').textContent = '';
-                }
-            } catch (error) {
-                console.error('Market Data Fehler:', error);
-                document.getElementById('marketcap-error').textContent = 'Berechnung fehlgeschlagen';
-            }
-        }
-        
-        function updatePrice(elementId, currentPrice, previousPrice, symbol) {
-            const element = document.getElementById(elementId);
-            element.textContent = formatPrice(currentPrice, symbol);
-            
-            if (previousPrice !== null) {
-                if (currentPrice > previousPrice) {
-                    element.classList.remove('down');
-                    element.classList.add('up');
-                    lastDirection[elementId.includes('usd') ? 'usd' : 'eur'] = 'up';
-                } else if (currentPrice < previousPrice) {
-                    element.classList.remove('up');
-                    element.classList.add('down');
-                    lastDirection[elementId.includes('usd') ? 'usd' : 'eur'] = 'down';
-                } else {
-                    // Keine Änderung - behalte die letzte Richtung bei
-                    const direction = lastDirection[elementId.includes('usd') ? 'usd' : 'eur'];
-                    if (direction) {
-                        element.classList.remove('up', 'down');
-                        element.classList.add(direction);
-                    }
-                }
-            }
-        }
-        
-        async function initialize() {
-            await fetchBTCPrice();
-            await fetchUSDCtoEUR();
-            await updateMarketData();
-            startDataUpdateCountdown();
-        }
-        
-        initialize();
-        
-        setInterval(fetchBTCPrice, priceUpdateInterval * 1000);
-        setInterval(fetchUSDCtoEUR, rateUpdateInterval * 1000);
-    </script>
+// Helligkeit: Klick auf Uhr wechselt die Stufe
+function applyLevel() { document.documentElement.style.setProperty('--dimmer', 1 - LEVELS[level]); }
+try { const v = localStorage.getItem('btc-level2'); if (v !== null) level = Math.min(+v || 0, LEVELS.length - 1); } catch (e) {}
+const cycle = () => {
+  level = (level + 1) % LEVELS.length;
+  applyLevel();
+  try { localStorage.setItem('btc-level2', level); } catch (e) {}
+};
+$('clock').addEventListener('click', cycle);
+$('clock').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') cycle(); });
+applyLevel();
+
+tick();
+setInterval(tick, 1000);
+fetchPrice(); fetchRate(); fetchSupply();
+</script>
 </body>
 </html>
